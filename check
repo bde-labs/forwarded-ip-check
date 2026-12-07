@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export PYTHONDONTWRITEBYTECODE=1
+
+usage_check() {
+  local mod="$1"
+  local out err code
+  set +e
+  out=$(python3 -B -m "$mod" 2>/dev/null)
+  code=$?
+  set -e
+  if [[ "$code" -ne 2 || -n "$out" ]]; then
+    echo "stdout usage check failed for ${mod}" >&2
+    exit 1
+  fi
+  set +e
+  err=$(python3 -B -m "$mod" 2>&1 >/dev/null)
+  code=$?
+  set -e
+  if [[ "$code" -ne 2 || "$err" != "usage" ]]; then
+    echo "stderr usage check failed for ${mod}" >&2
+    exit 1
+  fi
+}
+
+python3 -B -m unittest discover -s tests -t .
+usage_check forwarded_ip_check
+usage_check forwarded_ip_check.cli
+python3 -B - <<'PY'
+import os
+from pathlib import Path
+
+for root, dirs, files in os.walk("."):
+    at_root = Path(root) == Path(".")
+    if at_root and ".git" in dirs:
+        dirs.remove(".git")
+    for name in list(dirs):
+        path = Path(root) / name
+        if path.is_symlink() or name == "__pycache__":
+            raise SystemExit("unexpected link or bytecode directory")
+    for name in files:
+        path = Path(root) / name
+        if path.is_symlink():
+            raise SystemExit("unexpected link or bytecode directory")
+        content = path.read_bytes()
+        if b"\x00" in content:
+            raise SystemExit("NUL byte in file")
+        content.decode("utf-8")
+PY
