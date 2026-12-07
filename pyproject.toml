@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forwarded-ip-check"
+version = "0.1.0"
+description = "Report which client address one saved Forwarded header allows a trusted peer to believe."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"
+keywords = ["http", "forwarded", "rfc7239", "proxy", "cidr", "x-forwarded-for"]
+dependencies = []
+
+[project.scripts]
+forwarded-ip-check = "forwarded_ip_check.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/bde-labs/forwarded-ip-check"
+Issues = "https://github.com/bde-labs/forwarded-ip-check/issues"
+
+[tool.setuptools]
+packages = ["forwarded_ip_check"]
